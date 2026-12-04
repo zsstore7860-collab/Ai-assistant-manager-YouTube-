@@ -20,7 +20,7 @@ import kotlin.concurrent.thread
 
 class MainActivity : Activity() {
 
-    private val background = Color.rgb(10, 18, 32)
+    private val screenBackground = Color.rgb(10, 18, 32)
     private val cardColor = Color.rgb(23, 35, 55)
     private val blue = Color.rgb(45, 170, 255)
     private val white = Color.WHITE
@@ -42,7 +42,7 @@ class MainActivity : Activity() {
         root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(20, 28, 20, 20)
-            setBackgroundColor(background)
+            setBackgroundColor(screenBackground)
         }
 
         val scroll = ScrollView(this)
