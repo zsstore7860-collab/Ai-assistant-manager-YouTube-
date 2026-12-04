@@ -22,8 +22,8 @@ import kotlin.concurrent.thread
 
 class MainActivity : Activity() {
 
-    private val screenBackground = Color.rgb(10, 18, 32)
-    private val cardColor = Color.rgb(23, 35, 55)
+    private val bg = Color.rgb(10, 18, 32)
+    private val card = Color.rgb(23, 35, 55)
     private val blue = Color.rgb(45, 170, 255)
     private val white = Color.WHITE
 
@@ -32,6 +32,8 @@ class MainActivity : Activity() {
     }
 
     private var tts: TextToSpeech? = null
+    private var waiting = false
+
     private lateinit var chatLayout: LinearLayout
     private lateinit var chatScroll: ScrollView
     private lateinit var inputBox: EditText
@@ -39,8 +41,6 @@ class MainActivity : Activity() {
 
     private var sessions = JSONArray()
     private var activeSessionId = ""
-
-    private var waitingForAI = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -56,13 +56,11 @@ class MainActivity : Activity() {
         showDashboard()
     }
 
-    // ---------------- DASHBOARD ----------------
-
     private fun showDashboard() {
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(20, 28, 20, 20)
-            setBackgroundColor(screenBackground)
+            setPadding(20, 25, 20, 20)
+            setBackgroundColor(bg)
         }
 
         val scroll = ScrollView(this)
@@ -76,102 +74,67 @@ class MainActivity : Activity() {
             setTextColor(blue)
             setTypeface(null, Typeface.BOLD)
         }
+
         content.addView(heading)
 
         val subtitle = TextView(this).apply {
-            text = "YOUTUBE MANAGER"
-            textSize = 17f
+            text = "YOUTUBE MANAGER + AI MURSHED"
+            textSize = 15f
             setTextColor(white)
-            setPadding(0, 5, 0, 5)
+            setPadding(0, 8, 0, 20)
         }
+
         content.addView(subtitle)
 
-        val description = TextView(this).apply {
-            text = "Your smart YouTube channel assistant"
-            textSize = 14f
-            setTextColor(Color.LTGRAY)
-            setPadding(0, 0, 0, 22)
-        }
-        content.addView(description)
-
-        addSection(content, "AI TOOLS")
-
-        addCard(content, "AI Assistant", "Chat with Gemini AI") {
-            openAiAssistant()
+        addCard(content, "AI Murshid", "Your personal Gemini AI assistant") {
+            openAssistant()
         }
 
-        addCard(content, "Chat History", "Open your saved conversations") {
+        addCard(content, "New Chat", "Start a new conversation") {
+            createNewChat()
+            openAssistant()
+        }
+
+        addCard(content, "Chat History", "Saved conversations") {
             showHistory()
         }
 
-        addCard(content, "New Chat", "Start a fresh conversation") {
-            createNewChat()
-            openAiAssistant()
-        }
-
-        addCard(content, "Video Ideas", "Generate video and Shorts ideas") {
-            openAiAssistantWithPrompt(
-                "Give me 10 creative YouTube video and Shorts ideas. Explain in Urdu."
-            )
-        }
-
         addCard(content, "YouTube SEO", "Titles, descriptions and tags") {
-            openAiAssistantWithPrompt(
-                "Help me create an SEO optimized YouTube title, description and tags. Ask me for my video topic."
+            openAssistantWithPrompt(
+                "Help me create professional YouTube SEO. Ask for my video topic."
             )
         }
 
-        addCard(content, "Channel Growth", "Get channel growth suggestions") {
-            openAiAssistantWithPrompt(
-                "Create a practical YouTube channel growth plan for me."
+        addCard(content, "Video Ideas", "Create video and Shorts ideas") {
+            openAssistantWithPrompt(
+                "Give me 10 creative YouTube video ideas in Urdu."
+            )
+        }
+
+        addCard(content, "Channel Growth", "Grow your YouTube channel") {
+            openAssistantWithPrompt(
+                "Create a practical YouTube channel growth plan."
             )
         }
 
         addCard(content, "Thumbnail Ideas", "Professional thumbnail concepts") {
-            openAiAssistantWithPrompt(
-                "Suggest 5 attractive YouTube thumbnail concepts."
+            openAssistantWithPrompt(
+                "Suggest professional YouTube thumbnail ideas."
             )
         }
 
-        addSection(content, "YOUTUBE MANAGER")
-
-        addCard(content, "Open YouTube Studio", "Manage your channel") {
+        addCard(content, "YouTube Studio", "Manage your channel") {
             openLink("https://studio.youtube.com")
         }
 
-        addCard(content, "Open YouTube", "Watch YouTube videos") {
-            openLink("https://www.youtube.com")
-        }
-
-        addCard(content, "AI Settings", "Manage Gemini API Key") {
+        addCard(content, "AI Settings", "Gemini API configuration") {
             openSettings()
         }
-
-        val footer = TextView(this).apply {
-            text = "ZS AI YOUTUBE MANAGER"
-            textSize = 11f
-            gravity = Gravity.CENTER
-            setTextColor(Color.GRAY)
-            setPadding(0, 25, 0, 10)
-        }
-
-        content.addView(footer)
 
         scroll.addView(content)
         root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
 
         setContentView(root)
-    }
-
-    private fun addSection(parent: LinearLayout, name: String) {
-        val title = TextView(this).apply {
-            text = name
-            textSize = 13f
-            setTextColor(blue)
-            setTypeface(null, Typeface.BOLD)
-            setPadding(0, 18, 0, 8)
-        }
-        parent.addView(title)
     }
 
     private fun addCard(
@@ -180,54 +143,49 @@ class MainActivity : Activity() {
         detail: String,
         action: () -> Unit
     ) {
-        val card = LinearLayout(this).apply {
+        val item = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(18, 16, 18, 16)
-            setBackgroundColor(cardColor)
+            setBackgroundColor(card)
             isClickable = true
             isFocusable = true
             setOnClickListener { action() }
         }
 
-        val titleView = TextView(this).apply {
+        val name = TextView(this).apply {
             text = title
             textSize = 18f
             setTextColor(white)
             setTypeface(null, Typeface.BOLD)
         }
 
-        val detailView = TextView(this).apply {
+        val description = TextView(this).apply {
             text = detail
             textSize = 13f
             setTextColor(Color.LTGRAY)
             setPadding(0, 5, 0, 0)
         }
 
-        card.addView(titleView)
-        card.addView(detailView)
+        item.addView(name)
+        item.addView(description)
 
-        val params = LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT,
-            ViewGroup.LayoutParams.WRAP_CONTENT
-        )
-
-        params.setMargins(0, 6, 0, 6)
-        parent.addView(card, params)
+        val params = LinearLayout.LayoutParams(-1, -2)
+        params.setMargins(0, 7, 0, 7)
+        parent.addView(item, params)
     }
 
-    // ---------------- CHAT STORAGE ----------------
+    // CHAT STORAGE
 
     private fun loadSessions() {
         try {
-            val saved = prefs.getString("zs_sessions", "[]") ?: "[]"
-            sessions = JSONArray(saved)
+            sessions = JSONArray(
+                prefs.getString("zs_sessions", "[]") ?: "[]"
+            )
 
-            activeSessionId = prefs.getString(
-                "zs_active_session",
-                ""
-            ) ?: ""
+            activeSessionId =
+                prefs.getString("zs_active_session", "") ?: ""
 
-            if (activeSessionId.isBlank() || getActiveSession() == null) {
+            if (getActiveSession() == null) {
                 createNewChat()
             }
         } catch (e: Exception) {
@@ -245,10 +203,9 @@ class MainActivity : Activity() {
 
     private fun getActiveSession(): JSONObject? {
         for (i in 0 until sessions.length()) {
-            val session = sessions.optJSONObject(i) ?: continue
-
-            if (session.optString("id") == activeSessionId) {
-                return session
+            val item = sessions.optJSONObject(i) ?: continue
+            if (item.optString("id") == activeSessionId) {
+                return item
             }
         }
         return null
@@ -271,34 +228,36 @@ class MainActivity : Activity() {
             ?: JSONArray()
     }
 
-    private fun saveMessage(role: String, text: String) {
+    private fun saveMessage(role: String, message: String) {
         val session = getActiveSession() ?: return
         val messages = session.optJSONArray("messages") ?: JSONArray()
 
-        val message = JSONObject()
-        message.put("role", role)
-        message.put("text", text)
-        message.put("time", System.currentTimeMillis())
+        val item = JSONObject()
+        item.put("role", role)
+        item.put("text", message)
+        item.put("time", System.currentTimeMillis())
 
-        messages.put(message)
+        messages.put(item)
         session.put("messages", messages)
 
-        if (role == "user" && session.optString("title") == "New Chat") {
-            session.put("title", text.take(35))
+        if (role == "user" &&
+            session.optString("title") == "New Chat"
+        ) {
+            session.put("title", message.take(35))
         }
 
         saveSessions()
     }
 
-    // ---------------- CHAT SCREEN ----------------
+    // AI MURSHED CHAT
 
-    private fun openAiAssistant() {
-        waitingForAI = false
+    private fun openAssistant() {
+        waiting = false
 
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(screenBackground)
             setPadding(12, 12, 12, 12)
+            setBackgroundColor(bg)
         }
 
         val toolbar = LinearLayout(this).apply {
@@ -307,38 +266,32 @@ class MainActivity : Activity() {
         }
 
         val title = TextView(this).apply {
-            text = "ZS AI Assistant"
-            textSize = 21f
+            text = "AI MURSHED"
+            textSize = 20f
             setTextColor(blue)
             setTypeface(null, Typeface.BOLD)
         }
 
-        toolbar.addView(
-            title,
-            LinearLayout.LayoutParams(0, -2, 1f)
-        )
+        toolbar.addView(title, LinearLayout.LayoutParams(0, -2, 1f))
 
-        val historyButton = Button(this).apply {
+        val history = Button(this).apply {
             text = "History"
             setOnClickListener { showHistory() }
         }
 
-        val newButton = Button(this).apply {
+        val newChat = Button(this).apply {
             text = "New"
             setOnClickListener {
                 createNewChat()
-                openAiAssistant()
+                openAssistant()
             }
         }
 
-        toolbar.addView(historyButton)
-        toolbar.addView(newButton)
-
+        toolbar.addView(history)
+        toolbar.addView(newChat)
         root.addView(toolbar)
 
-        chatScroll = ScrollView(this).apply {
-            isFillViewport = true
-        }
+        chatScroll = ScrollView(this)
 
         chatLayout = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -358,11 +311,10 @@ class MainActivity : Activity() {
         }
 
         inputBox = EditText(this).apply {
-            hint = "Apna sawal likhein..."
+            hint = "مرشد سے سوال پوچھیں..."
             setTextColor(white)
             setHintTextColor(Color.GRAY)
             textSize = 15f
-            setPadding(12, 10, 12, 10)
         }
 
         inputRow.addView(
@@ -370,7 +322,7 @@ class MainActivity : Activity() {
             LinearLayout.LayoutParams(0, -2, 1f)
         )
 
-        val voiceButton = Button(this).apply {
+        val mic = Button(this).apply {
             text = "Mic"
             setOnClickListener { startVoiceInput() }
         }
@@ -380,42 +332,37 @@ class MainActivity : Activity() {
             setOnClickListener { sendMessage() }
         }
 
-        inputRow.addView(voiceButton)
+        inputRow.addView(mic)
         inputRow.addView(sendButton)
-
         root.addView(inputRow)
 
         setContentView(root)
-
         displayMessages()
     }
 
     private fun displayMessages() {
-        if (!::chatLayout.isInitialized) return
-
         chatLayout.removeAllViews()
 
         val messages = getMessages()
 
         if (messages.length() == 0) {
-            addMessageBubble(
-                "ZS AI",
-                "Assalam-o-Alaikum! Main aapka AI assistant hoon. Aap mujh se YouTube, SEO, video ideas aur kisi bhi topic par sawal kar sakte hain.",
+            addBubble(
+                "AI MURSHED",
+                "السلام علیکم! میں آپ کا AI مرشد ہوں۔ " +
+                "آپ مجھ سے اردو یا انگریزی میں بات کر سکتے ہیں۔",
                 false
             )
-        } else {
-            for (i in 0 until messages.length()) {
-                val item = messages.optJSONObject(i) ?: continue
+        }
 
-                val role = item.optString("role")
-                val text = item.optString("text")
+        for (i in 0 until messages.length()) {
+            val item = messages.optJSONObject(i) ?: continue
+            val role = item.optString("role")
 
-                addMessageBubble(
-                    if (role == "user") "You" else "ZS AI",
-                    text,
-                    role == "user"
-                )
-            }
+            addBubble(
+                if (role == "user") "YOU" else "AI MURSHED",
+                item.optString("text"),
+                role == "user"
+            )
         }
 
         chatScroll.post {
@@ -423,17 +370,16 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun addMessageBubble(
+    private fun addBubble(
         sender: String,
         message: String,
         isUser: Boolean
     ) {
-        val container = LinearLayout(this).apply {
+        val box = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(14, 12, 14, 12)
             setBackgroundColor(
-                if (isUser) Color.rgb(20, 65, 105)
-                else cardColor
+                if (isUser) Color.rgb(20, 65, 105) else card
             )
         }
 
@@ -451,22 +397,18 @@ class MainActivity : Activity() {
             setPadding(0, 6, 0, 0)
         }
 
-        container.addView(heading)
-        container.addView(body)
+        box.addView(heading)
+        box.addView(body)
 
-        val params = LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT,
-            ViewGroup.LayoutParams.WRAP_CONTENT
-        )
-
+        val params = LinearLayout.LayoutParams(-1, -2)
         params.setMargins(0, 6, 0, 6)
-        chatLayout.addView(container, params)
+        chatLayout.addView(box, params)
     }
 
-    // ---------------- GEMINI REQUEST ----------------
+    // GEMINI AI REQUEST
 
     private fun sendMessage() {
-        if (waitingForAI) return
+        if (waiting) return
 
         val question = inputBox.text.toString().trim()
         if (question.isBlank()) return
@@ -482,18 +424,19 @@ class MainActivity : Activity() {
         inputBox.setText("")
         displayMessages()
 
-        waitingForAI = true
+        waiting = true
         sendButton.isEnabled = false
         sendButton.text = "..."
 
         val loading = TextView(this).apply {
-            text = "ZS AI is thinking..."
-            textSize = 14f
+            text = "AI Murshid is thinking..."
             setTextColor(blue)
             setPadding(10, 12, 10, 12)
         }
 
         chatLayout.addView(loading)
+
+        val historySnapshot = getMessages().toString()
 
         thread {
             var connection: HttpURLConnection? = null
@@ -519,21 +462,14 @@ class MainActivity : Activity() {
                     apiKey
                 )
 
+                val messages = JSONArray(historySnapshot)
                 val contents = JSONArray()
-                val messages = getMessages()
 
-                // Keep the most recent 40 messages as AI context.
                 val start = (messages.length() - 40).coerceAtLeast(0)
 
                 for (i in start until messages.length()) {
                     val item = messages.getJSONObject(i)
-
                     val role = item.optString("role")
-                    val text = item.optString("text")
-
-                    val parts = JSONArray().put(
-                        JSONObject().put("text", text)
-                    )
 
                     contents.put(
                         JSONObject()
@@ -541,11 +477,47 @@ class MainActivity : Activity() {
                                 "role",
                                 if (role == "assistant") "model" else "user"
                             )
-                            .put("parts", parts)
+                            .put(
+                                "parts",
+                                JSONArray().put(
+                                    JSONObject().put(
+                                        "text",
+                                        item.optString("text")
+                                    )
+                                )
+                            )
                     )
                 }
 
-                val requestBody = JSONObject()
+                val systemInstruction = JSONObject()
+                    .put(
+                        "parts",
+                        JSONArray().put(
+                            JSONObject().put(
+                                "text",
+                                """
+                                You are AI Murshid, the intelligent assistant
+                                inside ZS AI YouTube Manager.
+
+                                Help the user with YouTube management,
+                                video ideas, SEO, titles, descriptions,
+                                tags, thumbnails, channel growth,
+                                programming and general questions.
+
+                                Respond in Urdu when the user speaks Urdu.
+                                Respond in English when the user speaks English.
+                                Be respectful, clear, practical and helpful.
+
+                                Never claim to have performed an action
+                                unless an available tool actually performed it.
+                                Never ask users to share passwords or secret keys.
+                                """.trimIndent()
+                            )
+                        )
+                    )
+
+                val request = JSONObject()
+                    .put("systemInstruction", systemInstruction)
                     .put("contents", contents)
                     .put(
                         "generationConfig",
@@ -553,15 +525,14 @@ class MainActivity : Activity() {
                             .put("temperature", 0.7)
                             .put("maxOutputTokens", 2048)
                     )
-                    .toString()
 
                 connection.outputStream.use {
-                    it.write(requestBody.toByteArray(Charsets.UTF_8))
+                    it.write(request.toString().toByteArray(Charsets.UTF_8))
                 }
 
-                val responseCode = connection.responseCode
+                val code = connection.responseCode
 
-                val stream = if (responseCode in 200..299) {
+                val stream = if (code in 200..299) {
                     connection.inputStream
                 } else {
                     connection.errorStream
@@ -571,8 +542,8 @@ class MainActivity : Activity() {
                     it.readText()
                 }
 
-                if (responseCode !in 200..299) {
-                    throw Exception("API Error $responseCode: $response")
+                if (code !in 200..299) {
+                    throw Exception("API Error $code: $response")
                 }
 
                 val json = JSONObject(response)
@@ -588,7 +559,7 @@ class MainActivity : Activity() {
                 runOnUiThread {
                     saveMessage("assistant", answer)
 
-                    waitingForAI = false
+                    waiting = false
                     sendButton.isEnabled = true
                     sendButton.text = "Send"
 
@@ -604,11 +575,11 @@ class MainActivity : Activity() {
 
             } catch (e: Exception) {
                 runOnUiThread {
-                    waitingForAI = false
+                    waiting = false
                     sendButton.isEnabled = true
                     sendButton.text = "Send"
 
-                    loading.text = "AI Error:\n${e.message}"
+                    loading.text = "AI Error: ${e.message}"
                     loading.setTextColor(Color.RED)
                 }
             } finally {
@@ -617,54 +588,43 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun openAiAssistantWithPrompt(prompt: String) {
-        openAiAssistant()
+    private fun openAssistantWithPrompt(prompt: String) {
+        openAssistant()
         inputBox.setText(prompt)
     }
 
-    // ---------------- CHAT HISTORY ----------------
+    // CHAT HISTORY
 
     private fun showHistory() {
         val titles = ArrayList<String>()
         val ids = ArrayList<String>()
 
         for (i in sessions.length() - 1 downTo 0) {
-            val session = sessions.optJSONObject(i) ?: continue
-
-            ids.add(session.optString("id"))
-            titles.add(
-                session.optString("title", "New Chat")
-            )
+            val item = sessions.optJSONObject(i) ?: continue
+            ids.add(item.optString("id"))
+            titles.add(item.optString("title", "New Chat"))
         }
 
-        if (titles.isEmpty()) {
-            Toast.makeText(
-                this,
-                "No saved conversations",
-                Toast.LENGTH_SHORT
-            ).show()
-            return
-        }
+        if (titles.isEmpty()) return
 
         AlertDialog.Builder(this)
             .setTitle("Chat History")
             .setItems(titles.toTypedArray()) { _, which ->
                 activeSessionId = ids[which]
                 saveSessions()
-                openAiAssistant()
+                openAssistant()
             }
             .setNegativeButton("Close", null)
             .show()
     }
 
-    // ---------------- SETTINGS ----------------
+    // SETTINGS
 
     private fun openSettings() {
         val input = EditText(this).apply {
             hint = "Gemini API Key"
             setText(prefs.getString("gemini_key", ""))
             setTextColor(white)
-            setHintTextColor(Color.GRAY)
         }
 
         AlertDialog.Builder(this)
@@ -674,20 +634,14 @@ class MainActivity : Activity() {
             .setPositiveButton("Save") { _, _ ->
                 val key = input.text.toString().trim()
 
-                if (key.isBlank()) {
-                    Toast.makeText(
-                        this,
-                        "API key cannot be empty",
-                        Toast.LENGTH_SHORT
-                    ).show()
-                } else {
+                if (key.isNotBlank()) {
                     prefs.edit()
                         .putString("gemini_key", key)
                         .apply()
 
                     Toast.makeText(
                         this,
-                        "Gemini API key saved",
+                        "API Key Saved",
                         Toast.LENGTH_SHORT
                     ).show()
                 }
@@ -696,7 +650,7 @@ class MainActivity : Activity() {
             .show()
     }
 
-    // ---------------- VOICE INPUT ----------------
+    // VOICE INPUT
 
     private fun startVoiceInput() {
         try {
@@ -714,23 +668,18 @@ class MainActivity : Activity() {
                 "ur-PK"
             )
 
-            intent.putExtra(
-                RecognizerIntent.EXTRA_PROMPT,
-                "Apna sawal boliye"
-            )
-
             startActivityForResult(intent, 100)
 
         } catch (e: Exception) {
             Toast.makeText(
                 this,
-                "Voice input available nahi hai.",
-                Toast.LENGTH_LONG
+                "Voice input unavailable",
+                Toast.LENGTH_SHORT
             ).show()
         }
     }
 
-    @Deprecated("Deprecated in Android API")
+    @Deprecated("Deprecated Android API")
     override fun onActivityResult(
         requestCode: Int,
         resultCode: Int,
@@ -752,7 +701,7 @@ class MainActivity : Activity() {
         }
     }
 
-    // ---------------- LINKS ----------------
+    // LINKS
 
     private fun openLink(link: String) {
         try {
@@ -765,13 +714,11 @@ class MainActivity : Activity() {
         } catch (e: Exception) {
             Toast.makeText(
                 this,
-                "Link open nahi ho saka.",
+                "Link could not open",
                 Toast.LENGTH_SHORT
             ).show()
         }
     }
-
-    // ---------------- CLEANUP ----------------
 
     override fun onDestroy() {
         tts?.stop()
